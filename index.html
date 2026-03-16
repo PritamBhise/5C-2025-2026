@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class V-C · Marks Dashboard · 2025–26</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #181c27;
+    --surface2: #1e2333;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --muted: #7a7f94;
+    --subtle: #4a4f63;
+    --t1: #a78bfa;
+    --t2: #34d399;
+    --t1-dim: rgba(167,139,250,0.15);
+    --t2-dim: rgba(52,211,153,0.15);
+    --warn: #fb923c;
+    --warn-dim: rgba(251,146,60,0.15);
+    --blue: #60a5fa;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
+    background-size: 44px 44px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrapper { position: relative; z-index: 1; max-width: 1300px; margin: 0 auto; padding: 32px 24px 60px; }
+
+  .header { margin-bottom: 36px; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
+  .school-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--t1-dim); border: 1px solid rgba(167,139,250,0.28);
+    color: var(--t1); font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .school-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--t1); }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+  h1 span { color: var(--t1); }
+  .subtitle { color: var(--muted); font-size: 13px; margin-top: 5px; }
+  .teacher-card {
+    background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    padding: 10px 16px; font-size: 12px; text-align: right;
+  }
+  .tc-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .tc-name { color: var(--text); font-weight: 500; margin-top: 2px; font-size: 13px; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+  .metric-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px; position: relative; overflow: hidden; transition: border-color 0.2s;
+  }
+  .metric-card:hover { border-color: var(--border2); }
+  .metric-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent, var(--t1)); border-radius: 2px 2px 0 0;
+  }
+  .metric-card.t2c::after { --accent: var(--t2); }
+  .metric-card.warnc::after { --accent: var(--warn); }
+  .metric-card.bluec::after { --accent: var(--blue); }
+  .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 10px; }
+  .metric-value { font-size: 32px; font-weight: 600; color: #fff; letter-spacing: -0.03em; font-family: 'DM Mono', monospace; }
+  .metric-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .metric-sub.up { color: var(--t2); }
+  .metric-sub.down { color: var(--warn); }
+
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted);
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .charts-row { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .charts-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .chart-card:hover { border-color: var(--border2); }
+  .chart-card-full { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .chart-title { font-size: 14px; font-weight: 500; color: #fff; }
+  .chart-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .leg { display: flex; align-items: center; gap: 6px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  select {
+    background: var(--surface2); border: 1px solid var(--border2); color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 6px 10px;
+    border-radius: var(--radius-sm); cursor: pointer; outline: none;
+  }
+  select:hover { border-color: var(--t1); }
+
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .table-header {
+    padding: 18px 20px; display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border);
+  }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    padding: 10px 14px; font-size: 11px; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em; text-align: left;
+    background: var(--surface2); border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  tbody td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: rgba(255,255,255,0.025); }
+  .roll-cell { color: var(--muted); font-family: 'DM Mono', monospace; font-size: 12px; }
+  .score-cell { font-family: 'DM Mono', monospace; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500;
+    font-family: 'DM Mono', monospace; white-space: nowrap;
+  }
+  .badge-up { background: rgba(52,211,153,0.12); color: var(--t2); border: 1px solid rgba(52,211,153,0.25); }
+  .badge-dn { background: rgba(251,146,60,0.12); color: var(--warn); border: 1px solid rgba(251,146,60,0.25); }
+  .badge-na { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  .mini-bar { width: 80px; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .mini-fill { height: 100%; border-radius: 3px; }
+
+  .subj-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .subj-tab {
+    padding: 5px 12px; font-size: 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: transparent; color: var(--muted);
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+  }
+  .subj-tab:hover { border-color: var(--border2); color: var(--text); }
+  .subj-tab.active { background: var(--t1-dim); border-color: rgba(167,139,250,0.3); color: var(--t1); }
+
+  .donut-legend { margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .dl-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .dl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .dl-label { color: var(--muted); }
+  .dl-val { color: #fff; font-weight: 500; font-family: 'DM Mono', monospace; margin-left: auto; }
+
+  .footer { text-align: center; color: var(--subtle); font-size: 12px; margin-top: 40px; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    .metric-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-row, .charts-row2 { grid-template-columns: 1fr; }
+    h1 { font-size: 22px; }
+  }
+  @media (max-width: 600px) {
+    .metric-grid { grid-template-columns: 1fr 1fr; }
+    .wrapper { padding: 20px 16px 40px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="school-tag">Pawar Public School</div>
+      <h1>Class <span>V-C</span> Marks Dashboard</h1>
+      <div class="subtitle">Prelim I Checklist &nbsp;·&nbsp; Academic Year 2025–2026 &nbsp;·&nbsp; 40 Students &nbsp;·&nbsp; 4 Subjects</div>
+    </div>
+    <div class="header-right">
+      <div class="teacher-card">
+        <div class="tc-label">Class Teacher</div>
+        <div class="tc-name">Ms. Foram</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Overview</div>
+  <div class="metric-grid" id="metricGrid"></div>
+
+  <div class="section-title">Subject Analysis</div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Subject-wise average scores</div>
+          <div class="chart-desc">Midterm SA + SA per subject (out of 45)</div>
+        </div>
+        <div class="legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--t1)"></span>Term 1</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--t2)"></span>Term 2</span>
+        </div>
+      </div>
+      <div style="position:relative;height:240px"><canvas id="subjectChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Improvement by subject</div>
+          <div class="chart-desc">% of students who improved T1 → T2</div>
+        </div>
+      </div>
+      <div style="position:relative;height:160px"><canvas id="improveChart"></canvas></div>
+      <div class="donut-legend" id="donutLegend"></div>
+    </div>
+  </div>
+
+  <div class="charts-row2">
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Score distribution</div>
+          <div class="chart-desc">Total marks per student (out of 180)</div>
+        </div>
+        <div class="legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--t1)"></span>Term 1</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--t2)"></span>Term 2</span>
+        </div>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="distChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">T1 vs T2 scatter</div>
+          <div class="chart-desc">Each dot = one student (hover for name)</div>
+        </div>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="scatterChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card-full">
+    <div class="chart-head">
+      <div>
+        <div class="chart-title">Student-wise performance</div>
+        <div class="chart-desc">Total marks out of 180 per term</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="legend">
+          <span class="leg"><span class="leg-dot" style="background:var(--t1)"></span>Term 1</span>
+          <span class="leg"><span class="leg-dot" style="background:var(--t2)"></span>Term 2</span>
+        </div>
+        <select id="sortSel" onchange="renderStudentChart()">
+          <option value="roll">Sort: Roll No.</option>
+          <option value="t1desc">T1 high → low</option>
+          <option value="t2desc">T2 high → low</option>
+          <option value="improve">Most improved</option>
+          <option value="declined">Most declined</option>
+        </select>
+      </div>
+    </div>
+    <div style="position:relative;height:370px"><canvas id="studentChart"></canvas></div>
+  </div>
+
+  <div class="section-title">Full Marks Table</div>
+  <div class="table-card">
+    <div class="table-header">
+      <div>
+        <div class="chart-title">All students — marks breakdown</div>
+        <div class="chart-desc" style="margin-top:3px">Filter by subject · Sort by performance</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <div class="subj-tabs" id="subjTabs">
+          <button class="subj-tab active" data-subj="all" onclick="setSubj(this)">All subjects</button>
+          <button class="subj-tab" data-subj="eng" onclick="setSubj(this)">English</button>
+          <button class="subj-tab" data-subj="maths" onclick="setSubj(this)">Maths</button>
+          <button class="subj-tab" data-subj="sci" onclick="setSubj(this)">Science</button>
+          <button class="subj-tab" data-subj="sst" onclick="setSubj(this)">Social Studies</button>
+        </div>
+        <select id="tableSortSel" onchange="renderTable()">
+          <option value="roll">Roll No.</option>
+          <option value="t2desc">T2 high → low</option>
+          <option value="t1desc">T1 high → low</option>
+          <option value="improve">Most improved</option>
+          <option value="declined">Most declined</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table>
+    </div>
+  </div>
+
+  <div class="footer">Pawar Public School · Class V-C · Prelim I · 2025–2026 · Generated from marks checklist</div>
+</div>
+
+<script>
+const RAW = [
+  [1,'ADITI SATYENDRA GAUD',8,14,7,14.5,7,16,10,16.5,8.5,7.5,11,16.5,9,14.5,12,10.5],
+  [2,'ALINA NAYUM KHAN',11,null,9.5,14.5,5,9,10,11.5,5.5,7.5,10,13,10.5,10,14,10.5],
+  [3,'DARSHHI KIRIT KHERADA',15,23.5,11,14,6,17.5,10,21.5,11.5,11.5,10,18.5,10.5,15.5,12,13],
+  [4,'IQRA TANVEER AHMAD',12.5,8,11.5,12.5,11,7.5,9,17.5,9,8.5,8,19.5,6.5,15.5,12.5,15.5],
+  [5,'ISHIKA ARKIT VAKHARIA',14,21.5,11,17.5,8,11.5,11,26,8.5,13.5,13,20,10.5,19.5,12,10.5],
+  [6,'JIAANA VARUN SOLANKI',15,26,14,26,13,30,15,29,14,24.5,15,29,14,28.5,14,26],
+  [7,'KASHISH KALPESH JOSHI',10.5,22,12,25,6,10,8.5,18.5,12,22,12,18,10.5,22.5,12.5,15.5],
+  [8,'KIYARA JATIN KOTHARI',13,22,13,24.5,9,15.5,9,23,11.5,20,12,20,12,22,15,19.5],
+  [9,'MAYRAA NAVEEN GOTAWAT',15,25.5,14,21.5,12,22.5,13,17.5,10.5,19,14,24,14.5,19,13,19.5],
+  [10,'MOKSHA NISHIT DOSHI',9.5,16.5,9,12,8,13,5,19,6,6.5,8,11,6.5,6.5,5.5,10.5],
+  [11,'PAAKHI ASHISH PODDAR',13.5,25,15,24,14,19.5,13,24.5,11.5,26.5,12,27,14,26,11,24.5],
+  [12,'PRISHA SWAPNIL PARMAR',8,16,10.5,14.5,5,12,8,13,null,11.5,11,15.5,9.5,8.5,15,15],
+  [13,'RASHMI ASHISH KOTHARI',12.5,19.5,11.5,18,9,16,8,17.5,9.5,20.5,13,23.5,13,24,13.5,19.5],
+  [14,'RUHIKA VIJAY CHAUHAN',6,11.5,null,16.5,8,7.5,null,14,8,7.5,null,20,7,10,null,19],
+  [15,'SANVI DURGESH NADKARNI',12.5,20.5,13.5,18.5,6,8,12,27,10.5,10.5,12.5,26.5,12,8,11.5,25],
+  [16,'SIYA MAYANK VORA',13.5,25,15,20.5,12,29.5,15,27.5,12,23.5,13.5,27,15,26.5,15,22],
+  [17,'SMITA RAJU SINGH',10.5,21.5,8.5,18.5,7,13,9,15,10,15,11.5,18,12.5,19,8.5,24.5],
+  [18,'TRISHNA MANAN MEHTA',null,23.5,15,22.5,9,24.5,11,28,14,29.5,15,29,13.5,25,15,27],
+  [19,'ARJUN AMRUT JADHAV',15,16.5,13.5,16.5,11,16.5,12,21,11,12.5,13,23.5,15,19.5,14,16.5],
+  [20,'DHARMIK AMAR BHATT',11.5,27,12,20,12,20.5,11,21.5,12,26,12,25.5,12,22,11.5,19.5],
+  [21,'DIVAM KARAN DOSHI',13.5,20,13,23.5,6,21.5,15,28,null,27,15,27.5,12,25.5,13,27],
+  [22,'G.KEVIN GANESH DEVENDRA',11,5,8,10.5,7,10,9,12,8,null,6,11,4,7,7,13.5],
+  [23,'HAYAAN SACHIN KATHRECHA',14,22,12.5,22,11,11.5,8,18,11.5,19,14,25,10,17,14,20.5],
+  [24,'HIYAN VINIT SHAH',13.5,24.5,12.5,23,10,29.5,14,26.5,15,27,15,27,13,27,11.5,23.5],
+  [25,'JASH JIGNESH BARAI',14,22,13,23,12,19.5,8,23.5,11,20,14,22.5,14,21,12,18.5],
+  [26,'KIYAN HIRAL SHAH',12.5,24,14,16,15,21.5,13,22.5,10,18.5,12,24.5,13,25.5,14.5,23],
+  [27,'KUSH HITESH GADOYA',14,27.5,15,27.5,14,30,15,30,14,30,13,26.5,14,28,13.5,27],
+  [28,'MAHAAV HITEN PABARI',11.5,26,12.5,26.5,null,29,null,27,14,23.5,14,28,12,22.5,14,26],
+  [29,'NIVAAN BHAVIK JHAVERI',13,24.5,15,23.5,14,25,15,24,15,27,13,25.5,13.5,19,14,27.5],
+  [30,'NIVAAN JIGNESH GALA',14,29,15,26.5,null,30,15,30,11,27,15,26.5,15,27,14,23.5],
+  [31,'RAAJ BHARAT DEVRANI',14.5,22,13,22.5,10,27,15,28,7.5,25,14,26,12,20.5,13,19],
+  [32,'RIYAN JAY HARIA',14.5,20,11.5,20.5,13,16,12,22,10,18,13.5,19.5,14,16.5,10.5,12],
+  [33,'RUDRA MANAN MEHTA',14,25,13,23.5,11,17,10,26.5,13,27.5,15,29,15,29,15,26],
+  [34,'SHAURYA MAYANK VORA',12.5,18.5,12,12.5,4.5,16.5,9,18,12,13.5,10,16.5,10.5,19.5,11,12.5],
+  [35,'SHIVANSH NILESH SHARMA',13,21.5,13.5,20,9,23.5,11,21,14,20,14,22.5,14,19,14,19.5],
+  [37,'VRAJ AALAP SHAH',14,25.5,15,27,15,29,14,30,15,30,15,28.5,15,26.5,14,28],
+  [38,'YANSH PREMAL MEHTA',14,19,10.5,14,7,16.5,12,18.5,12,17,13.5,21.5,14,23,11.5,15],
+  [39,'YOHAN KARAN VERMA',7.5,null,13,17,null,13.5,15,18.5,11.5,10,13,23,13,20,11.5,12.5],
+  [40,'YUG KAPIL JOSHI',12.5,24.5,13,19.5,13,16,12,22.5,12,18.5,11,20.5,11,13,13.5,16.5]
+];
+
+function v(x){return (x==null||x===''||isNaN(x))?null:+x;}
+
+function buildStudent(r){
+  const et1=(v(r[2])!=null&&v(r[3])!=null)?v(r[2])+v(r[3]):null;
+  const et2=(v(r[4])!=null&&v(r[5])!=null)?v(r[4])+v(r[5]):null;
+  const mt1=(v(r[6])!=null&&v(r[7])!=null)?v(r[6])+v(r[7]):null;
+  const mt2=(v(r[8])!=null&&v(r[9])!=null)?v(r[8])+v(r[9]):null;
+  const st1=(v(r[10])!=null&&v(r[11])!=null)?v(r[10])+v(r[11]):null;
+  const st2=(v(r[12])!=null&&v(r[13])!=null)?v(r[12])+v(r[13]):null;
+  const xt1=(v(r[14])!=null&&v(r[15])!=null)?v(r[14])+v(r[15]):null;
+  const xt2=(v(r[16])!=null&&v(r[17])!=null)?v(r[16])+v(r[17]):null;
+  const t1p=[et1,mt1,st1,xt1].filter(x=>x!=null);
+  const t2p=[et2,mt2,st2,xt2].filter(x=>x!=null);
+  const t1=t1p.length?t1p.reduce((a,b)=>a+b,0):null;
+  const t2=t2p.length?t2p.reduce((a,b)=>a+b,0):null;
+  return {roll:r[0],name:r[1],eng_t1:et1,eng_t2:et2,maths_t1:mt1,maths_t2:mt2,sci_t1:st1,sci_t2:st2,sst_t1:xt1,sst_t2:xt2,t1,t2};
+}
+
+const STUDENTS=RAW.map(buildStudent);
+const TOTAL=STUDENTS.length;
+const SUBJ_MAP={eng:'English',maths:'Maths',sci:'Science',sst:'Social Studies'};
+const SUBJ_KEYS=['eng','maths','sci','sst'];
+const SUBJ_COLORS=['#a78bfa','#34d399','#fb923c','#60a5fa'];
+
+function avg(arr){const a=arr.filter(x=>x!=null);return a.length?a.reduce((s,x)=>s+x,0)/a.length:null;}
+
+function buildMetrics(){
+  const t1s=STUDENTS.map(s=>s.t1).filter(x=>x!=null);
+  const t2s=STUDENTS.map(s=>s.t2).filter(x=>x!=null);
+  const at1=avg(t1s),at2=avg(t2s),diff=at2-at1;
+  const imp=STUDENTS.filter(s=>s.t1!=null&&s.t2!=null&&s.t2>s.t1).length;
+  const attn=STUDENTS.filter(s=>s.t2!=null&&s.t2<60).length;
+  const cards=[
+    {label:'Class avg — Term 1',val:(at1/180*100).toFixed(1)+'%',sub:at1.toFixed(1)+' / 180',cls:''},
+    {label:'Class avg — Term 2',val:(at2/180*100).toFixed(1)+'%',sub:(diff>=0?'▲ +':'▼ ')+Math.abs(diff).toFixed(1)+' pts vs T1',sub_cls:diff>=0?'up':'down',extra:'t2c'},
+    {label:'Students improved',val:imp+' / '+TOTAL,sub:(imp/TOTAL*100).toFixed(0)+'% of class scored higher',sub_cls:'up',extra:'bluec'},
+    {label:'Need attention (T2 < 60)',val:attn,sub:'students below 60 total',sub_cls:attn>4?'down':'',extra:'warnc'},
+  ];
+  document.getElementById('metricGrid').innerHTML=cards.map(c=>`
+    <div class="metric-card ${c.extra||''}">
+      <div class="metric-label">${c.label}</div>
+      <div class="metric-value">${c.val}</div>
+      ${c.sub?`<div class="metric-sub ${c.sub_cls||''}">${c.sub}</div>`:''}
+    </div>`).join('');
+}
+
+function buildSubjectChart(){
+  const avgs=SUBJ_KEYS.map(k=>({
+    t1:avg(STUDENTS.map(s=>s[k+'_t1']).filter(x=>x!=null)),
+    t2:avg(STUDENTS.map(s=>s[k+'_t2']).filter(x=>x!=null))
+  }));
+  new Chart(document.getElementById('subjectChart'),{
+    type:'bar',
+    data:{
+      labels:['English','Maths','Science','Social Studies'],
+      datasets:[
+        {label:'Term 1',data:avgs.map(x=>+x.t1.toFixed(2)),backgroundColor:'#a78bfa',borderRadius:5,borderSkipped:false},
+        {label:'Term 2',data:avgs.map(x=>+x.t2.toFixed(2)),backgroundColor:'#34d399',borderRadius:5,borderSkipped:false}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)} / 45`}}},
+      scales:{
+        y:{max:45,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a7f94',font:{size:11}},border:{color:'transparent'}},
+        x:{grid:{display:false},ticks:{color:'#7a7f94',font:{size:12}},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+function buildImproveChart(){
+  const data=SUBJ_KEYS.map(k=>{
+    const valid=STUDENTS.filter(s=>s[k+'_t1']!=null&&s[k+'_t2']!=null);
+    return Math.round(valid.filter(s=>s[k+'_t2']>s[k+'_t1']).length/valid.length*100);
+  });
+  new Chart(document.getElementById('improveChart'),{
+    type:'doughnut',
+    data:{labels:['English','Maths','Science','Social Studies'],datasets:[{data,backgroundColor:SUBJ_COLORS,borderWidth:3,borderColor:'#181c27',hoverBorderColor:'#181c27'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${c.parsed}% improved`}}}}
+  });
+  document.getElementById('donutLegend').innerHTML=['English','Maths','Science','Social Studies'].map((s,i)=>`
+    <div class="dl-item">
+      <span class="dl-dot" style="background:${SUBJ_COLORS[i]}"></span>
+      <span class="dl-label">${s}</span>
+      <span class="dl-val">${data[i]}%</span>
+    </div>`).join('');
+}
+
+function buildDistChart(){
+  const bins=['0–40','41–60','61–80','81–100','101–120','121–140','141–160','161–180'];
+  const edges=[0,40,60,80,100,120,140,160,180];
+  function bucket(vals){const b=new Array(8).fill(0);vals.forEach(val=>{for(let i=0;i<8;i++){if(val>=edges[i]&&val<=edges[i+1]){b[i]++;break;}}});return b;}
+  const t1v=STUDENTS.map(s=>s.t1).filter(x=>x!=null);
+  const t2v=STUDENTS.map(s=>s.t2).filter(x=>x!=null);
+  new Chart(document.getElementById('distChart'),{
+    type:'bar',
+    data:{labels:bins,datasets:[
+      {label:'Term 1',data:bucket(t1v),backgroundColor:'rgba(167,139,250,0.55)',borderRadius:4,borderSkipped:false},
+      {label:'Term 2',data:bucket(t2v),backgroundColor:'rgba(52,211,153,0.55)',borderRadius:4,borderSkipped:false}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a7f94',font:{size:11},stepSize:1},border:{color:'transparent'}},
+        x:{grid:{display:false},ticks:{color:'#7a7f94',font:{size:10}},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+function buildScatterChart(){
+  const data=STUDENTS.filter(s=>s.t1!=null&&s.t2!=null).map(s=>({x:+s.t1.toFixed(1),y:+s.t2.toFixed(1),name:s.name}));
+  new Chart(document.getElementById('scatterChart'),{
+    type:'scatter',
+    data:{datasets:[
+      {label:'Students',data,backgroundColor:'rgba(167,139,250,0.65)',pointRadius:5,pointHoverRadius:7},
+      {label:'No change',data:[{x:0,y:0},{x:180,y:180}],type:'line',borderColor:'rgba(255,255,255,0.1)',pointRadius:0,borderDash:[4,4],borderWidth:1}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label==='No change'?null:`${c.raw.name}: T1=${c.raw.x}, T2=${c.raw.y}`}}},
+      scales:{
+        x:{min:0,max:180,title:{display:true,text:'Term 1',color:'#7a7f94',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a7f94',font:{size:11}},border:{color:'transparent'}},
+        y:{min:0,max:180,title:{display:true,text:'Term 2',color:'#7a7f94',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a7f94',font:{size:11}},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+let scInst=null;
+function renderStudentChart(){
+  const sv=document.getElementById('sortSel').value;
+  let sorted=[...STUDENTS];
+  if(sv==='t1desc') sorted.sort((a,b)=>(b.t1||0)-(a.t1||0));
+  else if(sv==='t2desc') sorted.sort((a,b)=>(b.t2||0)-(a.t2||0));
+  else if(sv==='improve') sorted.sort((a,b)=>((b.t2||0)-(b.t1||0))-((a.t2||0)-(a.t1||0)));
+  else if(sv==='declined') sorted.sort((a,b)=>((a.t2||0)-(a.t1||0))-((b.t2||0)-(b.t1||0)));
+  else sorted.sort((a,b)=>a.roll-b.roll);
+  const labels=sorted.map(s=>s.name.split(' ')[0]);
+  if(scInst) scInst.destroy();
+  scInst=new Chart(document.getElementById('studentChart'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Term 1',data:sorted.map(s=>s.t1!=null?+s.t1.toFixed(1):null),backgroundColor:'rgba(167,139,250,0.75)',borderRadius:3,borderSkipped:false},
+      {label:'Term 2',data:sorted.map(s=>s.t2!=null?+s.t2.toFixed(1):null),backgroundColor:'rgba(52,211,153,0.75)',borderRadius:3,borderSkipped:false}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y!=null?c.parsed.y.toFixed(1):'-'} / 180`}}},
+      scales:{
+        y:{max:180,grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#7a7f94',font:{size:11}},border:{color:'transparent'}},
+        x:{grid:{display:false},ticks:{color:'#7a7f94',font:{size:10},maxRotation:65,autoSkip:false},border:{color:'transparent'}}
+      }
+    }
+  });
+}
+
+let currentSubj='all';
+function setSubj(btn){
+  document.querySelectorAll('.subj-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  currentSubj=btn.dataset.subj;
+  renderTable();
+}
+
+function renderTable(){
+  const sv=document.getElementById('tableSortSel').value;
+  let data=[...STUDENTS];
+  const getT1=s=>currentSubj==='all'?s.t1:s[currentSubj+'_t1'];
+  const getT2=s=>currentSubj==='all'?s.t2:s[currentSubj+'_t2'];
+  if(sv==='t1desc') data.sort((a,b)=>(getT1(b)||0)-(getT1(a)||0));
+  else if(sv==='t2desc') data.sort((a,b)=>(getT2(b)||0)-(getT2(a)||0));
+  else if(sv==='improve') data.sort((a,b)=>((getT2(b)||0)-(getT1(b)||0))-((getT2(a)||0)-(getT1(a)||0)));
+  else if(sv==='declined') data.sort((a,b)=>((getT2(a)||0)-(getT1(a)||0))-((getT2(b)||0)-(getT1(b)||0)));
+  else data.sort((a,b)=>a.roll-b.roll);
+
+  const max=currentSubj==='all'?180:45;
+  const subjLabel=currentSubj==='all'?'Total':SUBJ_MAP[currentSubj];
+
+  document.getElementById('tableHead').innerHTML=`<tr>
+    <th style="width:48px">#</th>
+    <th>Student</th>
+    <th>${subjLabel} T1</th>
+    <th>${subjLabel} T2</th>
+    <th>Change</th>
+    <th>T2 %</th>
+    <th style="min-width:110px">T2 bar</th>
+  </tr>`;
+
+  document.getElementById('tableBody').innerHTML=data.map(s=>{
+    const t1=getT1(s),t2=getT2(s);
+    const d=t1!=null&&t2!=null?t2-t1:null;
+    const badge=d==null?`<span class="badge badge-na">N/A</span>`:d>0?`<span class="badge badge-up">▲ +${d.toFixed(1)}</span>`:d<0?`<span class="badge badge-dn">▼ ${d.toFixed(1)}</span>`:`<span class="badge badge-na">±0</span>`;
+    const pct=t2!=null?(t2/max*100).toFixed(1)+'%':'—';
+    const barW=t2!=null?Math.round(t2/max*100):0;
+    const barColor=barW>=70?'#34d399':barW>=50?'#a78bfa':'#fb923c';
+    return `<tr>
+      <td class="roll-cell">${s.roll}</td>
+      <td style="font-weight:500;max-width:200px">${s.name}</td>
+      <td class="score-cell">${t1!=null?t1.toFixed(1):'—'}</td>
+      <td class="score-cell">${t2!=null?t2.toFixed(1):'—'}</td>
+      <td>${badge}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${pct}</td>
+      <td><span class="mini-bar"><span class="mini-fill" style="width:${barW}%;background:${barColor}"></span></span>${barW}%</td>
+    </tr>`;
+  }).join('');
+}
+
+buildMetrics();
+buildSubjectChart();
+buildImproveChart();
+buildDistChart();
+buildScatterChart();
+renderStudentChart();
+renderTable();
+</script>
+</body>
+</html>
